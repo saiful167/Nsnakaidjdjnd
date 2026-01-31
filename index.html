@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SAIFUL VOX | DIRECT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #000; color: #fff; display: flex; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; }
+        .box { background: #111; padding: 30px; border-radius: 30px; text-align: center; border: 1px solid #222; }
+        .num-input { background: transparent; border: none; color: #fff; font-size: 2rem; text-align: center; outline: none; width: 100%; margin-bottom: 20px; }
+        .btn-call { background: #10b981; padding: 15px 40px; border-radius: 50px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h2 class="mb-4 text-green-500 font-bold">SAIFUL VOX</h2>
+        <input id="target" type="text" placeholder="Enter Number" class="num-input">
+        <p id="msg" class="text-xs text-gray-500 mb-6 uppercase tracking-widest">Ready</p>
+        <button onclick="startDirectCall()" id="btn" class="btn-call">CALL NOW</button>
+    </div>
+
+    <script>
+        async function startDirectCall() {
+            const num = document.getElementById('target').value;
+            const msg = document.getElementById('msg');
+            if(!num) return;
+
+            msg.innerText = "Connecting...";
+
+            try {
+                // ১. সরাসরি রিকোয়েস্ট কল আইডি নিতে
+                const r1 = await fetch(`https://ievaphone.com/webRtc/requestCall?phone=${num}&domain=IEVAPHONE&paidCall=false&fgp=20297160f381c5f9ebe5098a5cc29908`, {
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+                const d1 = await r1.json();
+
+                if (d1.callID) {
+                    const cid = d1.callID;
+                    msg.innerText = "Calling ID: " + cid.substring(0,8);
+
+                    // ২. সরাসরি doCall (আপনার দেওয়া cURL ফরম্যাটে)
+                    await fetch('https://ievaphone.com/webRtc/doCall', {
+                        method: 'POST',
+                        headers: { 
+                            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        body: `sdp=v%3D0%0D%0Ao%3Dmozilla...&callId=${cid}`
+                    });
+
+                    // ৩. পিন শুরু (Keep Alive)
+                    msg.style.color = "#10b981";
+                    msg.innerText = "Call Active";
+                    
+                    setInterval(() => {
+                        fetch(`https://ievaphone.com/webRtc/ping?talking=true&callId=${cid}`, {
+                            headers: { "X-Requested-With": "XMLHttpRequest" }
+                        });
+                    }, 5000);
+
+                } else {
+                    msg.innerText = "Server Error / Limit";
+                }
+            } catch (err) {
+                msg.innerText = "CORS Blocked / Network Error";
+                console.error("Saiful Bhai, browser direct request block korche:", err);
+            }
+        }
+    </script>
+</body>
+</html>
+
